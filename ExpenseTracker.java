@@ -29,8 +29,11 @@ public class ExpenseTracker {
 
         if (args.length > 1) description = args[1];
         if (args.length > 2) amount = args[2];
+        if (args.length >2 && !isNumber(amount)){
+            System.out.print("Amount must be non-negative.");
+            System.exit(1);
+        }         
         performOperation(args[0]);
-        
     }
     private static void performOperation(String operation) throws IOException {
         switch (operation) {
@@ -42,13 +45,19 @@ public class ExpenseTracker {
     }
 
     private static void deleteExpense(String description2) throws IOException {
+        if (isMissing(description2)){
+            System.out.println("Item not found.");
+            return ;
+        }
         lines.removeIf(line -> line.split(",")[0].equalsIgnoreCase(description2));
         store.save(lines);
     }
 
     private static void updateExpense(String description2, String amount) throws IOException {
-        if (isMissing(description2)) System.out.println("Item not Found.");
-
+        if (isMissing(description2)) {
+            System.out.println("Item not Found.");
+            return ;
+        }
         lines.replaceAll(line -> 
             line.split(",")[0].equalsIgnoreCase(description2) ?
             description2 + "," + amount :
@@ -67,6 +76,13 @@ public class ExpenseTracker {
         }
     }
 
+    private static void listExpense() throws IOException {
+        lines.forEach(line -> {
+            String[] words = line.split(",");
+            System.out.printf("\n%-10s  %-5s",words[0],words[1]);
+        });
+    }
+
     private static boolean isMissing(String description2) {
         boolean missing = false;
         missing = lines.stream()
@@ -74,10 +90,11 @@ public class ExpenseTracker {
         return missing;
     }
 
-    private static void listExpense() throws IOException {
-        lines.forEach(line -> {
-            String[] words = line.split(",");
-            System.out.printf("\n%-10s  %-5s",words[0],words[1]);
-        });
+    private static boolean isNumber(String amount2) {
+        try {
+            return (Integer.parseInt(amount2) >= 0);
+        } catch (NumberFormatException e){
+            return false;
+        }
     }
 }
