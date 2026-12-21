@@ -1,6 +1,7 @@
 package expensetracker;
 
 import java.io.IOException;
+import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -36,10 +37,11 @@ public class ExpenseTracker {
         performOperation(args[0]);
     }
     private static void performOperation(String operation) throws IOException {
+        String date = getDate();
         switch (operation) {
             case "list": listExpense(); break;
-            case "add" : addExpense(description,amount); break;
-            case "update" : updateExpense(description,amount); break;
+            case "add" : addExpense(date,description,amount); break;
+            case "update" : updateExpense(date,description,amount); break;
             case "delete": deleteExpense(description);break;
         }
     }
@@ -53,34 +55,37 @@ public class ExpenseTracker {
         store.save(lines);
     }
 
-    private static void updateExpense(String description2, String amount) throws IOException {
+    private static void updateExpense(String date, String description2, String amount) throws IOException {
         if (isMissing(description2)) {
             System.out.println("Item not Found.");
             return ;
         }
         lines.replaceAll(line -> 
             line.split(",")[0].equalsIgnoreCase(description2) ?
-            description2 + "," + amount :
+            date + "," + description2 + "," + amount :
             line
         );
         store.save(lines);
     }
 
-    private static void addExpense(String description2, String amount) throws IOException {
+    private static void addExpense(String date, String description2, String amount) throws IOException {
         if (isMissing(description2)) {
-        String newexpense = description2 + "," + amount;
-        store.append(newexpense);
+            String newexpense = date + "," + description2 + "," + amount;
+            store.append(newexpense);
         } else {
             System.out.println("Item already present - updating entry.");
-            updateExpense(description2, amount);
+            updateExpense(date, description2, amount);
         }
     }
 
     private static void listExpense() throws IOException {
-        lines.forEach(line -> {
+        int index = 0;
+        for(String line : lines){
+            index++;
             String[] words = line.split(",");
-            System.out.printf("\n%-10s  %-5s",words[0],words[1]);
-        });
+            System.out.printf("\n%-2d %-11s  %-12s %-5s",
+                            index,words[0],words[1],words[2]);
+        }
     }
 
     private static boolean isMissing(String description2) {
@@ -96,5 +101,9 @@ public class ExpenseTracker {
         } catch (NumberFormatException e){
             return false;
         }
+    }
+
+    private static String getDate(){
+        return LocalDate.now().toString();
     }
 }

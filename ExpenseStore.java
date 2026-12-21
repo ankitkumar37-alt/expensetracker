@@ -1,5 +1,6 @@
 package expensetracker;
 
+import java.io.File;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
@@ -9,13 +10,20 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class ExpenseStore {
-    private static final Path FILE = Path.of("expensetracker","Expense.csv");
+    private static final Path FILE = Path.of("Expenses","Expense.csv");
+
+    public ExpenseStore() {
+        try {
+            Files.createDirectories(FILE.getParent());
+            if (!Files.exists(FILE)) {
+                Files.createFile(FILE);
+            }
+        } catch (IOException e){
+            throw new UncheckedIOException("Could not create " + FILE, e);
+        }
+    }
 
     public List<String> load(){
-        if (!Files.exists(FILE)){
-            return new ArrayList<>();
-        }
-
         try {
             return Files.readAllLines(FILE);
         } catch (IOException e) {
