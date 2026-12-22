@@ -19,18 +19,19 @@ public class ExpenseTracker {
         features.put("add", 3);
         features.put("update", 3);
         features.put("delete", 2);
+        features.put("summary", 1);
     }
     public static void main(String[] args) throws IOException {
         if (args.length == 0 ||
             !features.containsKey(args[0]) ||
             args.length != features.get(args[0])){
-            System.out.println("Usage: list | add <description> <amount> | update <description> <amount> | delete <description>");
+            System.out.println("Usage: list | add <description> <amount> | update <description> <amount> | delete <description> | summary");
             System.exit(1);
         }
 
         if (args.length > 1) description = args[1];
         if (args.length > 2) amount = args[2];
-        if (args.length >2 && !isNumber(amount)){
+        if (args.length > 2 && !isNumber(amount)){
             System.out.print("Amount must be non-negative.");
             System.exit(1);
         }         
@@ -42,39 +43,69 @@ public class ExpenseTracker {
             case "list": listExpense(); break;
             case "add" : addExpense(date,description,amount); break;
             case "update" : updateExpense(date,description,amount); break;
-            case "delete": deleteExpense(description);break;
+            case "delete": deleteExpense(description); break;
+            case "summary" : summary(); break;
         }
     }
 
     private static void deleteExpense(String description2) throws IOException {
-        if (isMissing(description2)){
+        boolean isMissing = lines.stream().noneMatch(line -> 
+                line.split(",")[1].equalsIgnoreCase(description2));
+        
+        if (isMissing){
             System.out.println("Item not found.");
             return ;
         }
-        lines.removeIf(line -> line.split(",")[0].equalsIgnoreCase(description2));
+        lines.removeIf(line -> line.split(",")[1].equalsIgnoreCase(description2));
         store.save(lines);
     }
 
     private static void updateExpense(String date, String description2, String amount) throws IOException {
-        if (isMissing(description2)) {
-            System.out.println("Item not Found.");
-            return ;
+        if (similarData(date,description2)) {
+            lines.replaceAll(line -> {
+                String[] words = line.split(",");
+                return words[0].equalsIgnoreCase(date) 
+                && words[1].equalsIgnoreCase(description2) ?
+                date + "," + description2 + "," + amount :
+                line;
+            });
+            store.save(lines);
+        } else {
+            System.out.println("No Such Entry Today.");
         }
-        lines.replaceAll(line -> 
-            line.split(",")[0].equalsIgnoreCase(description2) ?
-            date + "," + description2 + "," + amount :
-            line
-        );
-        store.save(lines);
     }
 
     private static void addExpense(String date, String description2, String amount) throws IOException {
-        if (isMissing(description2)) {
-            String newexpense = date + "," + description2 + "," + amount;
-            store.append(newexpense);
-        } else {
-            System.out.println("Item already present - updating entry.");
+        boolean addedToday = similarData(date,description2); //For Readability
+        if (addedToday) {
+            System.out.println("Added Today - Modifying " + description2);
             updateExpense(date, description2, amount);
+        } else {
+            String data = String.join(",",date, description2, amount);
+            store.append(data);
+        }
+    }
+
+    private static void summary() {
+        Map<String,Integer> uniqueEntries = new HashMap<>();
+        for(String line: lines) {
+            String[] words = line.split(",");
+            if (words.length != 3) continue;
+
+            if (uniqueEntries.containsKey(words[1])) {
+                int totalPrice = uniqueEntries.get(words[1]);
+                totalPrice += Integer.parseInt(words[2]);
+                uniqueEntries.replace(words[1], totalPrice);
+            } else {
+                uniqueEntries.put(words[1], Integer.parseInt(words[2]));
+            }
+        }
+
+        int index = 0;
+        for (String uniqueDesc : uniqueEntries.keySet()){
+            index++;
+            System.out.printf("\n%-2d %-12s %-5d",
+                            index, uniqueDesc, uniqueEntries.get(uniqueDesc));
         }
     }
 
@@ -88,11 +119,12 @@ public class ExpenseTracker {
         }
     }
 
-    private static boolean isMissing(String description2) {
-        boolean missing = false;
-        missing = lines.stream()
-                        .noneMatch(line -> line.split(",")[0].equalsIgnoreCase(description2));
-        return missing;
+    private static boolean similarData(String date, String description2){
+        return lines.stream().anyMatch(line -> 
+            {
+                String[] words = line.split(",");
+                return words[0].equalsIgnoreCase(date) && words[1].equalsIgnoreCase(description2);
+            });
     }
 
     private static boolean isNumber(String amount2) {
