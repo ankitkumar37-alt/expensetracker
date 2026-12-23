@@ -2,6 +2,15 @@ package expensetracker;
 
 public record Expense(String date, String description, int amount) {
 
+    public Expense {
+        if (description == null || description.contains(",") || description.isBlank()) {
+            throw new IllegalArgumentException("description cannot be empty or conatin comma.");
+        }
+        if (amount < 0) {
+            throw new IllegalArgumentException("Amount must be non-negative.");
+        }
+    }
+
     static Expense fromCSV(String line){
         String[] words = line.split(",");
         if (words.length != 3){

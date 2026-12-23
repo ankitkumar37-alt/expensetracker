@@ -60,7 +60,7 @@ public class ExpenseTracker {
                 int total = totals.values().stream()
                                            .reduce(0,Integer::sum);
                 System.out.print("-".repeat(25) + "\n");
-                System.out.printf("%-2s %-15s %-5d", "", "Total", total);
+                System.out.printf("%-2s %-15s %-5d%n", "", "Total", total);
             }
 
             case "add" -> {
