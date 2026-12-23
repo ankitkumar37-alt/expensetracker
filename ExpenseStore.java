@@ -10,11 +10,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class ExpenseStore {
-    private static final Path FILE = Path.of("Expenses","Expense.csv");
+    private static final Path FILE = Path.of("Expense.csv");
 
     public ExpenseStore() {
         try {
-            Files.createDirectories(FILE.getParent());
             if (!Files.exists(FILE)) {
                 Files.createFile(FILE);
             }
@@ -23,19 +22,26 @@ public class ExpenseStore {
         }
     }
 
-    public List<String> load(){
+    public List<Expense> load(){
+        List<Expense> expenses = new ArrayList<>();
         try {
-            return Files.readAllLines(FILE);
+            for (String line : Files.readAllLines(FILE)){
+                if (line.isBlank()) continue;
+                expenses.add(Expense.fromCSV(line));
+            }
         } catch (IOException e) {
             throw new UncheckedIOException("Could not read" + FILE,e);
         }
+        return expenses;
     }
 
-    public void append(String data) throws IOException{
-        Files.write(FILE, List.of(data), StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+    public void append(Expense expense) throws IOException{
+        Files.write(FILE, List.of(expense.toCSV()),
+                     StandardOpenOption.CREATE, StandardOpenOption.APPEND);
     }
     
-    public void save(List<String> lines) throws IOException{
-        Files.write(FILE, lines, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING);
+    public void save(List<Expense> expenses) throws IOException{
+        Files.write(FILE, expenses.stream().map(Expense::toCSV).toList(), 
+             StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING);
     }
 }
